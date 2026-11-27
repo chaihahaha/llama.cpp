@@ -1728,24 +1728,16 @@ struct mtmd_tokenizer {
         auto parts_str = split_text(input_text, ctx->media_marker);
         size_t i_bm = 0;
         for (const auto & part : parts_str) {
-            if (part == ctx->media_marker) {
-                if (i_bm >= bitmaps.size()) {
-                    throw std::runtime_error(mtmd_format("number of media markers in text (%zu) exceeds number of bitmaps (%zu)", i_bm + 1, bitmaps.size()));
-                }
+            if (part == ctx->media_marker && i_bm < bitmaps.size()) {
                 parts.push_back({"", bitmaps[i_bm++]});
             } else {
+                // marker with no bitmap left, keep it as literal text
                 parts.push_back({std::move(part), nullptr, parse_special});
             }
         }
 
-        size_t n_markers = 0;
-        for (const auto & part : parts) {
-            if (part.bitmap != nullptr) {
-                n_markers++;
-            }
-        }
-        if (n_markers != bitmaps.size()) {
-            throw std::runtime_error(mtmd_format("number of media markers in text (%zu) does not match number of bitmaps (%zu)", n_markers, bitmaps.size()));
+        if (i_bm != bitmaps.size()) {
+            throw std::runtime_error(mtmd_format("number of media markers in text (%zu) does not match number of bitmaps (%zu)", i_bm, bitmaps.size()));
         }
 
         expand_lazy_bitmaps();
